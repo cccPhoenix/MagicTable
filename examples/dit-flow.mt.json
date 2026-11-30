@@ -1,0 +1,128 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Latent DiT + Flow Matching Pipeline",
+    "description": "VAE latent compression, ViT patchification, AdaLN-Zero DiT denoiser, and Euler ODE flow-matching sampling.",
+    "theme": "neurips-clean",
+    "direction": "BT",
+    "fontFamily": "sans",
+    "padding": 36,
+    "stageGap": 64
+  },
+  "stages": [
+    {
+      "id": "latent_prep",
+      "title": "Latent Encoding & Patchify",
+      "order": 0,
+      "divider": "none"
+    },
+    {
+      "id": "dit_stage",
+      "title": "DiT Backbone (AdaLN-Zero)",
+      "order": 1,
+      "divider": "dashed"
+    },
+    {
+      "id": "sampler",
+      "title": "Flow-Matching Inference",
+      "order": 2,
+      "divider": "dashed"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "vae",
+      "stage": "latent_prep",
+      "label": "SD-VAE Encoder",
+      "role": "vision",
+      "layout": {
+        "row": 0,
+        "col": 0
+      },
+      "kind": "macro",
+      "macroType": "VAEEncDec",
+      "collapsed": false,
+      "params": {
+        "mode": "Encoder",
+        "latentDim": "4×32×32",
+        "kl": true
+      }
+    },
+    {
+      "id": "patchify",
+      "stage": "latent_prep",
+      "label": "Latent Patchify",
+      "role": "backbone",
+      "layout": {
+        "row": 1,
+        "col": 0
+      },
+      "kind": "macro",
+      "macroType": "ViTPatchify",
+      "collapsed": true,
+      "params": {
+        "patchSize": 2,
+        "grid": "16×16",
+        "clsToken": false,
+        "posEmbed": "2D RoPE"
+      }
+    },
+    {
+      "id": "dit",
+      "stage": "dit_stage",
+      "label": "DiT-XL/2 Block",
+      "role": "attention",
+      "inspect": {
+        "tensorShape": "[B, 256, 1152]",
+        "paramsSummary": "675M parameters · 28 layers · 16 heads",
+        "notes": "Timestep t and text/class condition c regress scale/shift/gate parameters via zero-initialized MLP."
+      },
+      "layout": {
+        "row": 0,
+        "col": 0
+      },
+      "kind": "macro",
+      "macroType": "DiTBlock",
+      "collapsed": false,
+      "params": {
+        "layers": 28,
+        "conditioning": "AdaLN-Zero",
+        "heads": 16,
+        "ffn": "MLP"
+      }
+    },
+    {
+      "id": "flow_loop",
+      "stage": "sampler",
+      "label": "Rectified Flow Sampler",
+      "role": "action",
+      "layout": {
+        "row": 0,
+        "col": 0
+      },
+      "kind": "macro",
+      "macroType": "DiffusionFlow",
+      "collapsed": false,
+      "params": {
+        "objective": "Flow Matching",
+        "steps": 10,
+        "solver": "Euler ODE"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_vae_patch",
+      "from": "vae",
+      "to": "patchify",
+      "fromPort": "top",
+      "toPort": "bottom",
+      "label": "$z \\in \\mathbb{R}^{4\\times 32\\times 32}$",
+      "labelPosition": "mid",
+      "style": "solid",
+      "routing": "orthogonal",
+      "arrow": "end",
+      "bundleCount": 1
+    }
+  ]
+}

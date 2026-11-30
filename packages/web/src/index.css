@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", Menlo, Monaco, monospace;
+  --color-ink: #1f2328;
+  --color-muted: #6b7280;
+  --color-faint: #9ca3af;
+  --color-line: #e7e5e0;
+  --color-paper: #fbfaf8;
+  --color-canvas: #f3f2ee;
+  --color-accent: #3b6ea8;
+  --color-accent-soft: #e6eef7;
+  --color-danger: #c2410c;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-paper);
+  -webkit-font-smoothing: antialiased;
+  font-size: 13px;
+  overflow: hidden;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: #cfe0f2;
+}
+
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #d6d3cc transparent;
+}
+
+input[type="number"]::-webkit-inner-spin-button {
+  opacity: 0.4;
+}
+
+.field-input {
+  width: 100%;
+  border: 1px solid transparent;
+  background: #f5f4f1;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  color: var(--color-ink);
+  outline: none;
+  transition: border-color 120ms, background 120ms;
+}
+
+.field-input:hover {
+  background: #efede9;
+}
+
+.field-input:focus {
+  background: #fff;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(59, 110, 168, 0.12);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--color-line);
+  background: #fff;
+  font-size: 12px;
+  color: var(--color-ink);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 120ms, border-color 120ms;
+}
+
+.btn:hover:not(:disabled) {
+  background: #f5f4f1;
+  border-color: #d9d6cf;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.btn-ghost {
+  border-color: transparent;
+  background: transparent;
+}
+
+.btn-primary {
+  background: var(--color-ink);
+  color: #fff;
+  border-color: var(--color-ink);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #2d333b;
+  border-color: #2d333b;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  color: #4b5563;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  transition: background 120ms, color 120ms;
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: #efede9;
+  color: var(--color-ink);
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.diagram-sheet svg {
+  display: block;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.toast-in {
+  animation: toast-in 180ms ease-out;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pop-in {
+  animation: pop-in 120ms ease-out;
+}

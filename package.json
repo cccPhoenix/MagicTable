@@ -1,0 +1,26 @@
+{
+  "name": "magictable",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Academic-grade vector model architecture diagram studio with MCP, REST API, and CLI",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@magictable/schema && npm run build --workspace=@magictable/renderer && npm run build --workspace=@magictable/server && npm run build --workspace=@magictable/web",
+    "test": "npm run test --workspace=@magictable/schema && npm run test --workspace=@magictable/renderer && npm run test --workspace=@magictable/server",
+    "dev:web": "npm run dev --workspace=@magictable/web",
+    "start": "node packages/server/dist/cli.js start examples",
+    "mcp": "node packages/server/dist/cli.js mcp",
+    "render:examples": "node packages/server/dist/cli.js render-examples"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}

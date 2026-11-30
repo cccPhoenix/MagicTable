@@ -1,0 +1,100 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "ResNet Bottleneck & U-Net Pyramid",
+    "description": "Side-by-side comparison of collapsed vs expanded ResNet blocks and a 3-level U-Net encoder-decoder with skip connections.",
+    "theme": "academic-pastel",
+    "direction": "BT",
+    "fontFamily": "mono",
+    "padding": 36,
+    "stageGap": 64
+  },
+  "stages": [
+    {
+      "id": "resnet",
+      "title": "ResNet Bottleneck Block",
+      "order": 0,
+      "divider": "none"
+    },
+    {
+      "id": "unet",
+      "title": "U-Net Skip Pyramid",
+      "order": 1,
+      "divider": "dashed"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "stem",
+      "kind": "block",
+      "stage": "resnet",
+      "label": "Conv 7×7 Stem",
+      "subtitle": "Stride 2 + MaxPool",
+      "role": "vision",
+      "layout": { "row": 0, "col": 0 }
+    },
+    {
+      "id": "res_expanded",
+      "kind": "macro",
+      "macroType": "ResNetBlock",
+      "stage": "resnet",
+      "label": "Stage 2 Bottleneck",
+      "role": "vision",
+      "collapsed": false,
+      "params": {
+        "variant": "Bottleneck",
+        "layers": 3,
+        "skip": "1×1 Conv",
+        "activation": "ReLU",
+        "norm": "BatchNorm"
+      },
+      "inspect": {
+        "tensorShape": "[B, 256, 56, 56]",
+        "sourceRef": "torchvision/models/resnet.py:L104-L148",
+        "notes": "Projection 1×1 Conv shortcut matches channel stride transition."
+      },
+      "layout": { "row": 1, "col": 0 }
+    },
+    {
+      "id": "res_collapsed",
+      "kind": "macro",
+      "macroType": "ResNetBlock",
+      "stage": "resnet",
+      "label": "Stage 3–4 Backbone",
+      "role": "backbone",
+      "collapsed": true,
+      "params": {
+        "variant": "Bottleneck",
+        "layers": 6,
+        "skip": "Identity",
+        "activation": "ReLU",
+        "norm": "BatchNorm"
+      },
+      "layout": { "row": 2, "col": 0 }
+    },
+    {
+      "id": "unet_main",
+      "kind": "macro",
+      "macroType": "UNetStage",
+      "stage": "unet",
+      "label": "3-Level Attention U-Net",
+      "role": "backbone",
+      "collapsed": false,
+      "params": {
+        "depth": 3,
+        "skipConnections": true,
+        "bottleneckAttn": true,
+        "baseChannels": 64
+      },
+      "inspect": {
+        "tensorShape": "[B, 64, H, W] <-> [B, 512, H/8, W/8]",
+        "notes": "Symmetric encoder-decoder with horizontal skip connections and bottleneck self-attention."
+      },
+      "layout": { "row": 0, "col": 0 }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "from": "stem", "to": "res_expanded", "fromPort": "top", "toPort": "bottom" },
+    { "id": "e2", "from": "res_expanded", "to": "res_collapsed", "fromPort": "top", "toPort": "bottom" }
+  ]
+}

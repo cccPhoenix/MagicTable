@@ -1,0 +1,609 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "pi0.5 Vision-Language-Action (VLA) Architecture",
+    "description": "Co-training pre-trained VLM on heterogeneous web/robot data followed by post-training with a continuous Flow-Matching Action Expert.",
+    "theme": "academic-pastel",
+    "direction": "BT",
+    "fontFamily": "mono",
+    "padding": 36,
+    "stageGap": 56
+  },
+  "stages": [
+    {
+      "id": "pretrain",
+      "title": "pre-training",
+      "order": 0,
+      "divider": "none"
+    },
+    {
+      "id": "posttrain",
+      "title": "post-training & inference",
+      "order": 1,
+      "divider": "dashed"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "vlm_backbone",
+      "stage": "pretrain",
+      "label": "pre-trained VLM",
+      "subtitle": "SigLIP (400M) + Gemma (2.6B)",
+      "role": "backbone",
+      "inspect": {
+        "tensorShape": "[B, N_img + N_txt, 2048]",
+        "paramsSummary": "3.0B total (SigLIP-SO400M + Gemma-2.6B)",
+        "sourceRef": "src/openpi/models/pi05_vla.py:L82-L154",
+        "hyperparameters": {
+          "hidden_dim": 2048,
+          "layers": 18,
+          "heads": 8,
+          "vocab_size": 257152
+        },
+        "notes": "Unified VLM backbone jointly predicting text subtasks, FAST discrete action tokens, captions, and 2D bounding boxes during pre-training."
+      },
+      "layout": {
+        "row": 1,
+        "col": 0,
+        "width": 476,
+        "height": 94
+      },
+      "kind": "macro",
+      "macroType": "VLMBackbone",
+      "collapsed": true,
+      "params": {
+        "tokenRows": 2,
+        "tokenCount": 16,
+        "splitAt": 0
+      }
+    },
+    {
+      "id": "pre_outputs",
+      "stage": "pretrain",
+      "inspect": {
+        "tensorShape": "[B, T_out] token IDs",
+        "notes": "Heterogeneous next-token prediction targets across robot demos and web vision-language datasets."
+      },
+      "layout": {
+        "anchorTo": {
+          "nodeId": "vlm_backbone",
+          "position": "above",
+          "gap": 24,
+          "offsetX": -22,
+          "align": "end"
+        }
+      },
+      "kind": "pill_stack",
+      "items": [
+        {
+          "label": "\"put the plate in the sink\"",
+          "sideLabel": "language subtasks",
+          "role": "prompt"
+        },
+        {
+          "tokens": [
+            -17,
+            12,
+            34,
+            142,
+            -72,
+            -135
+          ],
+          "sideLabel": "discretized actions",
+          "role": "action"
+        },
+        {
+          "label": "\"a dog catches a frisbee\"",
+          "sideLabel": "open vocabulary captions",
+          "role": "caption"
+        },
+        {
+          "tokens": [
+            3,
+            35,
+            145,
+            223
+          ],
+          "sideLabel": "bounding boxes",
+          "role": "bbox"
+        }
+      ],
+      "sideLabelPosition": "left",
+      "rowHeight": 26,
+      "rowGap": 6,
+      "sideLabelWidth": 206,
+      "pillWidth": 222
+    },
+    {
+      "id": "pre_vision_enc",
+      "stage": "pretrain",
+      "role": "vision",
+      "inspect": {
+        "tensorShape": "3 × [B, 256, 1152] -> [B, 768, 2048]",
+        "paramsSummary": "SigLIP-SO400M + Linear Projector",
+        "notes": "Encodes multi-camera wrist/overhead observations and web images into visual tokens."
+      },
+      "layout": {
+        "width": 216,
+        "height": 38,
+        "anchorTo": {
+          "nodeId": "vlm_backbone",
+          "position": "below",
+          "gap": 10,
+          "offsetX": 4,
+          "align": "start"
+        }
+      },
+      "kind": "trapezoid",
+      "direction": "up",
+      "taperRatio": 0.64,
+      "count": 3,
+      "itemGap": 10
+    },
+    {
+      "id": "pre_images",
+      "stage": "pretrain",
+      "layout": {
+        "anchorTo": {
+          "nodeId": "pre_vision_enc",
+          "position": "below",
+          "gap": 10,
+          "align": "center"
+        }
+      },
+      "kind": "image_strip",
+      "images": [
+        {
+          "src": "assets/cam_wrist.svg",
+          "fallbackLabel": "wrist"
+        },
+        {
+          "src": "assets/web_scene.svg",
+          "fallbackLabel": "web"
+        },
+        {
+          "src": "assets/cam_robot.svg",
+          "fallbackLabel": "robot"
+        }
+      ],
+      "caption": "multimodal web &\nrobot data",
+      "itemWidth": 66,
+      "itemHeight": 50,
+      "gap": 9
+    },
+    {
+      "id": "pre_prompts",
+      "stage": "pretrain",
+      "layout": {
+        "anchorTo": {
+          "nodeId": "vlm_backbone",
+          "position": "below",
+          "gap": 24,
+          "offsetX": -22,
+          "align": "end"
+        }
+      },
+      "kind": "pill_stack",
+      "items": [
+        {
+          "label": "\"clean the kitchen\"",
+          "role": "prompt"
+        },
+        {
+          "label": "\"pick up the pillow\"",
+          "role": "action"
+        },
+        {
+          "label": "\"caption the image\"",
+          "role": "caption"
+        },
+        {
+          "label": "\"localize the gripper\"",
+          "role": "bbox"
+        }
+      ],
+      "sideLabelPosition": "none",
+      "rowHeight": 25,
+      "rowGap": 6,
+      "pillWidth": 222
+    },
+    {
+      "id": "pre_prompts_caption",
+      "stage": "pretrain",
+      "label": "task-specific prompts",
+      "layout": {
+        "anchorTo": {
+          "nodeId": "pre_prompts",
+          "position": "below",
+          "gap": 8,
+          "align": "center"
+        }
+      },
+      "kind": "label",
+      "align": "center"
+    },
+    {
+      "id": "vla_backbone",
+      "stage": "posttrain",
+      "label": "pre-trained VLA",
+      "role": "backbone",
+      "inspect": {
+        "tensorShape": "[B, N_prefix + N_subtask, 2048]",
+        "paramsSummary": "3.0B VLA Backbone (KV-Cache shared with Action Expert)",
+        "sourceRef": "src/openpi/models/pi05_vla.py:L168-L240",
+        "notes": "First predicts high-level subtask text autoregressively, then feeds predicted low-level command into the right segment whose KV cache conditions the continuous Action Expert."
+      },
+      "layout": {
+        "row": 1,
+        "col": 0,
+        "width": 544,
+        "height": 94
+      },
+      "kind": "macro",
+      "macroType": "VLMBackbone",
+      "collapsed": true,
+      "params": {
+        "tokenRows": 2,
+        "tokenCount": 18,
+        "splitAt": 0.62,
+        "splitStyle": "zigzag"
+      }
+    },
+    {
+      "id": "action_expert",
+      "stage": "posttrain",
+      "label": "action expert",
+      "subtitle": "(300M)",
+      "role": "expert",
+      "inspect": {
+        "tensorShape": "[B, H=50, A=14] continuous action chunk",
+        "paramsSummary": "300M Gemma-style Flow-Matching Expert",
+        "sourceRef": "src/openpi/models/action_expert.py:L24-L98",
+        "hyperparameters": {
+          "hidden_dim": 1024,
+          "layers": 18,
+          "denoising_steps": 10,
+          "action_horizon": 50
+        },
+        "notes": "Attends to the VLA backbone KV cache to denoise Gaussian noise into smooth continuous robot joint/end-effector trajectories."
+      },
+      "layout": {
+        "width": 144,
+        "height": 134,
+        "anchorTo": {
+          "nodeId": "vla_backbone",
+          "position": "overlap-right",
+          "offsetX": 26
+        }
+      },
+      "kind": "macro",
+      "macroType": "ActionExpert",
+      "collapsed": true,
+      "params": {
+        "paramsLabel": "300M",
+        "tokenCount": 4,
+        "conditioning": "KV-Cache",
+        "objective": "Flow Matching"
+      }
+    },
+    {
+      "id": "post_vision_enc",
+      "stage": "posttrain",
+      "role": "vision",
+      "layout": {
+        "width": 152,
+        "height": 34,
+        "anchorTo": {
+          "nodeId": "vla_backbone",
+          "position": "below",
+          "gap": 10,
+          "offsetX": 4,
+          "align": "start"
+        }
+      },
+      "kind": "trapezoid",
+      "direction": "up",
+      "taperRatio": 0.62,
+      "count": 3,
+      "itemGap": 8
+    },
+    {
+      "id": "post_images",
+      "stage": "posttrain",
+      "layout": {
+        "anchorTo": {
+          "nodeId": "post_vision_enc",
+          "position": "below",
+          "gap": 8,
+          "align": "center"
+        }
+      },
+      "kind": "image_strip",
+      "images": [
+        {
+          "src": "assets/cam_wrist.svg",
+          "fallbackLabel": "cam1"
+        },
+        {
+          "src": "assets/cam_robot.svg",
+          "fallbackLabel": "cam2"
+        },
+        {
+          "src": "assets/cam_wrist.svg",
+          "fallbackLabel": "cam3"
+        }
+      ],
+      "itemWidth": 46,
+      "itemHeight": 36,
+      "gap": 7
+    },
+    {
+      "id": "high_level_prompt",
+      "stage": "posttrain",
+      "label": "\"clean the bedroom\"",
+      "role": "prompt",
+      "style": {
+        "fontSize": 11.5
+      },
+      "layout": {
+        "width": 164,
+        "height": 28,
+        "anchorTo": {
+          "nodeId": "post_vision_enc",
+          "position": "right",
+          "gap": 14,
+          "offsetY": 16,
+          "align": "end"
+        }
+      },
+      "kind": "block"
+    },
+    {
+      "id": "high_level_caption",
+      "stage": "posttrain",
+      "label": "high-level prompt",
+      "layout": {
+        "anchorTo": {
+          "nodeId": "high_level_prompt",
+          "position": "below",
+          "gap": 8,
+          "align": "center"
+        }
+      },
+      "kind": "label",
+      "align": "center"
+    },
+    {
+      "id": "subtask_pred",
+      "stage": "posttrain",
+      "label": "\"pick up the pillow\"",
+      "role": "prompt",
+      "style": {
+        "dashed": true,
+        "fontSize": 11.5
+      },
+      "layout": {
+        "width": 168,
+        "height": 28,
+        "anchorTo": {
+          "nodeId": "high_level_prompt",
+          "position": "above",
+          "gap": 142,
+          "align": "center"
+        }
+      },
+      "kind": "block"
+    },
+    {
+      "id": "subtask_pred_caption",
+      "stage": "posttrain",
+      "label": "subtask prediction",
+      "layout": {
+        "anchorTo": {
+          "nodeId": "subtask_pred",
+          "position": "above",
+          "gap": 6,
+          "align": "center"
+        }
+      },
+      "kind": "label",
+      "align": "center"
+    },
+    {
+      "id": "low_level_cmd",
+      "stage": "posttrain",
+      "label": "\"pick up the pillow\"",
+      "role": "action",
+      "style": {
+        "dashed": true,
+        "fontSize": 11.5
+      },
+      "layout": {
+        "width": 168,
+        "height": 28,
+        "anchorTo": {
+          "nodeId": "high_level_prompt",
+          "position": "right",
+          "gap": 24
+        }
+      },
+      "kind": "block"
+    },
+    {
+      "id": "low_level_caption",
+      "stage": "posttrain",
+      "label": "low-level command",
+      "layout": {
+        "anchorTo": {
+          "nodeId": "low_level_cmd",
+          "position": "below",
+          "gap": 8,
+          "align": "center"
+        }
+      },
+      "kind": "label",
+      "align": "center"
+    },
+    {
+      "id": "continuous_actions",
+      "stage": "posttrain",
+      "role": "action",
+      "layout": {
+        "width": 172,
+        "height": 28,
+        "anchorTo": {
+          "nodeId": "action_expert",
+          "position": "above",
+          "gap": 28,
+          "align": "center"
+        }
+      },
+      "kind": "token_strip",
+      "rows": 1,
+      "tokenCount": 4,
+      "tokens": [
+        -1.7,
+        1.25,
+        3.14,
+        1.42
+      ],
+      "orientation": "horizontal"
+    },
+    {
+      "id": "continuous_actions_caption",
+      "stage": "posttrain",
+      "label": "continuous actions",
+      "layout": {
+        "anchorTo": {
+          "nodeId": "continuous_actions",
+          "position": "above",
+          "gap": 6,
+          "align": "center"
+        }
+      },
+      "kind": "label",
+      "align": "center"
+    },
+    {
+      "id": "noise_label",
+      "stage": "posttrain",
+      "label": "noise",
+      "layout": {
+        "anchorTo": {
+          "nodeId": "action_expert",
+          "position": "below",
+          "gap": 34,
+          "align": "center"
+        }
+      },
+      "kind": "label",
+      "align": "center"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_prompts_vlm",
+      "from": "pre_prompts",
+      "to": "vlm_backbone",
+      "fromPort": "top",
+      "toPort": "bottom",
+      "labelPosition": "mid",
+      "style": "solid",
+      "routing": "vertical",
+      "arrow": "none",
+      "bundleCount": 1
+    },
+    {
+      "id": "e_vlm_outputs",
+      "from": "vlm_backbone",
+      "to": "pre_outputs",
+      "fromPort": "top",
+      "toPort": "bottom",
+      "fromOffset": 0.44,
+      "toOffset": 0.48,
+      "labelPosition": "mid",
+      "style": "solid",
+      "routing": "vertical",
+      "arrow": "end",
+      "bundleCount": 1
+    },
+    {
+      "id": "e_hl_vla",
+      "from": "high_level_prompt",
+      "to": "vla_backbone",
+      "fromPort": "top",
+      "toPort": "bottom",
+      "labelPosition": "mid",
+      "style": "solid",
+      "routing": "vertical",
+      "arrow": "none",
+      "bundleCount": 1
+    },
+    {
+      "id": "e_vla_subtask",
+      "from": "vla_backbone",
+      "to": "subtask_pred",
+      "fromPort": "top",
+      "toPort": "bottom",
+      "labelPosition": "mid",
+      "style": "solid",
+      "routing": "vertical",
+      "arrow": "end",
+      "bundleCount": 1
+    },
+    {
+      "id": "e_subtask_feedback",
+      "from": "subtask_pred",
+      "to": "low_level_cmd",
+      "fromPort": "right",
+      "toPort": "left",
+      "labelPosition": "mid",
+      "style": "dashed",
+      "routing": "orthogonal",
+      "arrow": "none",
+      "bundleCount": 1,
+      "detour": 12,
+      "zIndex": 22
+    },
+    {
+      "id": "e_ll_vla",
+      "from": "low_level_cmd",
+      "to": "vla_backbone",
+      "fromPort": "top",
+      "toPort": "bottom",
+      "labelPosition": "mid",
+      "style": "solid",
+      "routing": "vertical",
+      "arrow": "none",
+      "bundleCount": 1
+    },
+    {
+      "id": "e_noise_to_expert",
+      "from": "noise_label",
+      "to": "action_expert",
+      "fromPort": "top",
+      "toPort": "bottom",
+      "labelPosition": "mid",
+      "style": "dashed",
+      "routing": "straight",
+      "arrow": "end",
+      "bundleCount": 4,
+      "bundleSpread": 26,
+      "zIndex": 22
+    },
+    {
+      "id": "e_expert_to_actions",
+      "from": "action_expert",
+      "to": "continuous_actions",
+      "fromPort": "top",
+      "toPort": "bottom",
+      "labelPosition": "mid",
+      "style": "dashed",
+      "routing": "straight",
+      "arrow": "end",
+      "bundleCount": 4,
+      "bundleSpread": 26,
+      "zIndex": 22
+    }
+  ]
+}

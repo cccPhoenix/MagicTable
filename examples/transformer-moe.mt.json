@@ -1,0 +1,167 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Sparse MoE Transformer LLM",
+    "description": "Decoder-only LLM block with expanded Pre-RMSNorm + GQA Transformer layer, Causal Attention Mask, and Sparse Top-2 MoE FFN.",
+    "theme": "academic-pastel",
+    "direction": "BT",
+    "fontFamily": "mono",
+    "padding": 36,
+    "stageGap": 64
+  },
+  "stages": [
+    {
+      "id": "overview",
+      "title": "Transformer Decoder ($32\\times$)",
+      "order": 0,
+      "divider": "none"
+    },
+    {
+      "id": "moe_detail",
+      "title": "Sparse MoE Sublayer",
+      "order": 1,
+      "divider": "dashed"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "input_tokens",
+      "stage": "overview",
+      "role": "prompt",
+      "layout": {
+        "row": 0,
+        "col": 0
+      },
+      "kind": "token_strip",
+      "rows": 1,
+      "tokenCount": 6,
+      "tokens": [
+        "<bos>",
+        "The",
+        "model",
+        "predicts",
+        "$x_{t+1}$"
+      ],
+      "orientation": "horizontal"
+    },
+    {
+      "id": "transformer_main",
+      "stage": "overview",
+      "label": "Transformer Layer",
+      "role": "backbone",
+      "inspect": {
+        "tensorShape": "[B, T, 4096]",
+        "paramsSummary": "32 layers · 32 Q heads / 8 KV heads",
+        "sourceRef": "src/models/moe_llm.py:L45-L112",
+        "notes": "Expanded view shows internal Pre-RMSNorm, GQA, and residual shortcuts. Toggle collapsed=true for compact view."
+      },
+      "layout": {
+        "row": 1,
+        "col": 0
+      },
+      "kind": "macro",
+      "macroType": "TransformerBlock",
+      "collapsed": false,
+      "params": {
+        "layers": 32,
+        "attention": "GQA",
+        "norm": "Pre-RMSNorm",
+        "ffn": "MoE",
+        "residual": true
+      }
+    },
+    {
+      "id": "causal_mask",
+      "stage": "overview",
+      "label": "Causal Mask $M_{ij}$",
+      "role": "attention",
+      "layout": {
+        "anchorTo": {
+          "nodeId": "transformer_main",
+          "position": "right",
+          "gap": 24,
+          "align": "center"
+        }
+      },
+      "kind": "matrix_grid",
+      "matrixType": "causal",
+      "rows": 5,
+      "cols": 5
+    },
+    {
+      "id": "lm_head",
+      "stage": "overview",
+      "label": "RMSNorm + LM Head",
+      "subtitle": "$\\text{Softmax}(W_o h_L)$",
+      "role": "action",
+      "layout": {
+        "row": 2,
+        "col": 0
+      },
+      "kind": "block"
+    },
+    {
+      "id": "moe_expanded",
+      "stage": "moe_detail",
+      "label": "Sparse MoE FFN",
+      "role": "expert",
+      "inspect": {
+        "tensorShape": "[B, T, 4096] -> active 2/8 experts + 1 shared",
+        "notes": "Each token activates top-2 routed SwiGLU experts plus one always-on shared expert."
+      },
+      "layout": {
+        "row": 0,
+        "col": 0
+      },
+      "kind": "macro",
+      "macroType": "MoELayer",
+      "collapsed": false,
+      "params": {
+        "experts": 8,
+        "topK": 2,
+        "sharedExperts": 1,
+        "router": "Softmax Top-2 Router"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "input_tokens",
+      "to": "transformer_main",
+      "fromPort": "top",
+      "toPort": "bottom",
+      "label": "$h_0 \\in \\mathbb{R}^{T \\times d}$",
+      "labelPosition": "mid",
+      "style": "solid",
+      "routing": "orthogonal",
+      "arrow": "end",
+      "bundleCount": 1
+    },
+    {
+      "id": "e2",
+      "from": "transformer_main",
+      "to": "lm_head",
+      "fromPort": "top",
+      "toPort": "bottom",
+      "label": "$h_L$",
+      "labelPosition": "mid",
+      "style": "solid",
+      "routing": "orthogonal",
+      "arrow": "end",
+      "bundleCount": 1
+    },
+    {
+      "id": "e3",
+      "from": "causal_mask",
+      "to": "transformer_main",
+      "fromPort": "left",
+      "toPort": "right",
+      "labelPosition": "mid",
+      "style": "dashed",
+      "routing": "straight",
+      "arrow": "end",
+      "bundleCount": 1
+    }
+  ]
+}
