@@ -56,6 +56,8 @@ interface EditorState {
 
   leftTab: 'files' | 'components';
   inspectorTab: 'inspect' | 'design' | 'json';
+  leftSidebarOpen: boolean;
+  rightSidebarOpen: boolean;
   showGrid: boolean;
   showMacroIndicators: boolean;
 
@@ -107,6 +109,11 @@ interface EditorState {
 
   setLeftTab: (tab: 'files' | 'components') => void;
   setInspectorTab: (tab: 'inspect' | 'design' | 'json') => void;
+  setLeftSidebarOpen: (open: boolean) => void;
+  setRightSidebarOpen: (open: boolean) => void;
+  toggleLeftSidebar: () => void;
+  toggleRightSidebar: () => void;
+  toggleBothSidebars: () => void;
   setShowGrid: (show: boolean) => void;
   setShowMacroIndicators: (show: boolean) => Promise<void>;
   setViewport: (zoom: number, panX: number, panY: number) => void;
@@ -133,6 +140,27 @@ function dirnameOf(absPath: string | null): string | undefined {
   return idx > 0 ? absPath.slice(0, idx) : undefined;
 }
 
+function readSavedBool(key: string, fallback: boolean): boolean {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (raw === 'true') return true;
+    if (raw === 'false') return false;
+  } catch {
+    // ignore storage restrictions
+  }
+  return fallback;
+}
+
+function writeSavedBool(key: string, val: boolean): void {
+  try {
+    window.localStorage.setItem(key, val ? 'true' : 'false');
+  } catch {
+    // ignore storage restrictions
+  }
+}
+
+const isWideViewport = typeof window !== 'undefined' ? window.innerWidth >= 1040 : true;
+
 export const useEditorStore = create<EditorState>((set, get) => ({
   workspaceDir: '',
   catalog: null,
@@ -158,6 +186,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   leftTab: 'files',
   inspectorTab: 'inspect',
+  leftSidebarOpen: readSavedBool('mt:leftSidebarOpen', isWideViewport),
+  rightSidebarOpen: readSavedBool('mt:rightSidebarOpen', isWideViewport),
   showGrid: true,
   showMacroIndicators: true,
 
@@ -602,6 +632,31 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   setLeftTab: (tab) => set({ leftTab: tab }),
   setInspectorTab: (tab) => set({ inspectorTab: tab }),
+  setLeftSidebarOpen: (open) => {
+    writeSavedBool('mt:leftSidebarOpen', open);
+    set({ leftSidebarOpen: open });
+  },
+  setRightSidebarOpen: (open) => {
+    writeSavedBool('mt:rightSidebarOpen', open);
+    set({ rightSidebarOpen: open });
+  },
+  toggleLeftSidebar: () => {
+    const next = !get().leftSidebarOpen;
+    writeSavedBool('mt:leftSidebarOpen', next);
+    set({ leftSidebarOpen: next });
+  },
+  toggleRightSidebar: () => {
+    const next = !get().rightSidebarOpen;
+    writeSavedBool('mt:rightSidebarOpen', next);
+    set({ rightSidebarOpen: next });
+  },
+  toggleBothSidebars: () => {
+    const anyOpen = get().leftSidebarOpen || get().rightSidebarOpen;
+    const next = !anyOpen;
+    writeSavedBool('mt:leftSidebarOpen', next);
+    writeSavedBool('mt:rightSidebarOpen', next);
+    set({ leftSidebarOpen: next, rightSidebarOpen: next });
+  },
   setShowGrid: (show) => set({ showGrid: show }),
   setShowMacroIndicators: async (show) => {
     set({ showMacroIndicators: show });

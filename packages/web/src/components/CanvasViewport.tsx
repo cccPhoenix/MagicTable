@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Maximize2, Minus, Plus } from 'lucide-react';
+import { Maximize2, Minus, PanelLeftOpen, PanelRightOpen, Plus } from 'lucide-react';
 import type { DiagramNode, MacroType, PortSide } from '@magictable/schema';
 import { useEditorStore } from '../store';
 import type { LayoutNodeInfo, Point, Rect, SnapGuide } from '../types';
@@ -172,6 +172,8 @@ export const CanvasViewport: React.FC = () => {
   const layout = useEditorStore((s) => s.layout);
   const loading = useEditorStore((s) => s.loading);
   const showGrid = useEditorStore((s) => s.showGrid);
+  const leftSidebarOpen = useEditorStore((s) => s.leftSidebarOpen);
+  const rightSidebarOpen = useEditorStore((s) => s.rightSidebarOpen);
   const selectedNodeIds = useEditorStore((s) => s.selectedNodeIds);
   const selectedEdgeId = useEditorStore((s) => s.selectedEdgeId);
   const highlightedNodeIds = useEditorStore((s) => s.highlightedNodeIds);
@@ -193,6 +195,8 @@ export const CanvasViewport: React.FC = () => {
   const toggleMacroExpand = useEditorStore((s) => s.toggleMacroExpand);
   const addNode = useEditorStore((s) => s.addNode);
   const uploadAndAttachImage = useEditorStore((s) => s.uploadAndAttachImage);
+  const setLeftSidebarOpen = useEditorStore((s) => s.setLeftSidebarOpen);
+  const setRightSidebarOpen = useEditorStore((s) => s.setRightSidebarOpen);
 
   const [drag, setDrag] = useState<DragMode | null>(null);
   const [snapGuides, setSnapGuides] = useState<SnapGuide[]>([]);
@@ -243,7 +247,7 @@ export const CanvasViewport: React.FC = () => {
     let lastW = el.getBoundingClientRect().width;
     const ro = new ResizeObserver((entries) => {
       const nextW = entries[0]?.contentRect.width ?? lastW;
-      if (Math.abs(nextW - lastW) > 120) {
+      if (Math.abs(nextW - lastW) > 80) {
         lastW = nextW;
         fitToView();
       }
@@ -284,6 +288,21 @@ export const CanvasViewport: React.FC = () => {
       if (mod && e.key === '0') {
         e.preventDefault();
         triggerFit();
+        return;
+      }
+      if (mod && e.key === '[') {
+        e.preventDefault();
+        useEditorStore.getState().toggleLeftSidebar();
+        return;
+      }
+      if (mod && e.key === ']') {
+        e.preventDefault();
+        useEditorStore.getState().toggleRightSidebar();
+        return;
+      }
+      if (mod && e.key === '\\') {
+        e.preventDefault();
+        useEditorStore.getState().toggleBothSidebars();
         return;
       }
       if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -775,6 +794,39 @@ export const CanvasViewport: React.FC = () => {
             Drop image to upload into sibling assets/ folder
           </div>
         </div>
+      )}
+
+      {/* Floating sidebar reopen tabs when panels are collapsed */}
+      {!leftSidebarOpen && (
+        <button
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => setLeftSidebarOpen(true)}
+          title="Show Files & Components (Cmd+[)"
+          className="absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-lg border border-[#e7e5e0] bg-white/95 px-2.5 py-1.5 text-[11.5px] font-medium text-[#4b5563] shadow-xs backdrop-blur-xs transition hover:border-[#d1cfc9] hover:text-[#1f2328]"
+        >
+          <PanelLeftOpen size={13.5} />
+          <span className="hidden sm:inline">Files</span>
+        </button>
+      )}
+
+      {!rightSidebarOpen && (
+        <button
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => setRightSidebarOpen(true)}
+          title="Show Inspector (Cmd+])"
+          className="absolute right-3 top-3 z-10 flex max-w-[200px] items-center gap-1.5 rounded-lg border border-[#e7e5e0] bg-white/95 px-2.5 py-1.5 text-[11.5px] font-medium text-[#4b5563] shadow-xs backdrop-blur-xs transition hover:border-[#3b6ea8]/50 hover:text-[#1f2328]"
+        >
+          <PanelRightOpen size={13.5} className={selectedNodeIds.length > 0 || selectedEdgeId ? 'text-[#3b6ea8]' : ''} />
+          <span className="truncate">
+            {selectedNodeIds.length === 1
+              ? (document?.nodes.find((n) => n.id === selectedNodeIds[0])?.label || selectedNodeIds[0])
+              : selectedNodeIds.length > 1
+                ? `${selectedNodeIds.length} selected`
+                : selectedEdgeId
+                  ? 'Connector'
+                  : 'Inspector'}
+          </span>
+        </button>
       )}
 
       {loading && !svg && (

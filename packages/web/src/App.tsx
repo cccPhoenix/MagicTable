@@ -14,6 +14,8 @@ export const App: React.FC = () => {
   const toast = useEditorStore((s) => s.toast);
   const clearToast = useEditorStore((s) => s.clearToast);
   const error = useEditorStore((s) => s.error);
+  const leftSidebarOpen = useEditorStore((s) => s.leftSidebarOpen);
+  const rightSidebarOpen = useEditorStore((s) => s.rightSidebarOpen);
 
   const [newModalOpen, setNewModalOpen] = useState(false);
 
@@ -47,9 +49,9 @@ export const App: React.FC = () => {
       )}
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        <LeftSidebar onOpenNewModal={() => setNewModalOpen(true)} />
+        {leftSidebarOpen && <LeftSidebar onOpenNewModal={() => setNewModalOpen(true)} />}
         <CanvasViewport />
-        <InspectorDrawer />
+        {rightSidebarOpen && <InspectorDrawer />}
       </div>
 
       <NewDiagramModal open={newModalOpen} onClose={() => setNewModalOpen(false)} />

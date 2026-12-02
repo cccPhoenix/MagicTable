@@ -7,6 +7,8 @@ import {
   Download,
   Grid,
   Palette,
+  PanelLeft,
+  PanelRight,
   Redo2,
   Sparkles,
   SquarePlus,
@@ -26,6 +28,8 @@ export const TopToolbar: React.FC = () => {
   const futureLen = useEditorStore((s) => s.future.length);
   const showGrid = useEditorStore((s) => s.showGrid);
   const showMacroIndicators = useEditorStore((s) => s.showMacroIndicators);
+  const leftSidebarOpen = useEditorStore((s) => s.leftSidebarOpen);
+  const rightSidebarOpen = useEditorStore((s) => s.rightSidebarOpen);
 
   const commitDocument = useEditorStore((s) => s.commitDocument);
   const undo = useEditorStore((s) => s.undo);
@@ -33,6 +37,8 @@ export const TopToolbar: React.FC = () => {
   const tidyLayout = useEditorStore((s) => s.tidyLayout);
   const setShowGrid = useEditorStore((s) => s.setShowGrid);
   const setShowMacroIndicators = useEditorStore((s) => s.setShowMacroIndicators);
+  const toggleLeftSidebar = useEditorStore((s) => s.toggleLeftSidebar);
+  const toggleRightSidebar = useEditorStore((s) => s.toggleRightSidebar);
   const highlightNodes = useEditorStore((s) => s.highlightNodes);
   const selectNodes = useEditorStore((s) => s.selectNodes);
   const showToast = useEditorStore((s) => s.showToast);
@@ -128,8 +134,17 @@ export const TopToolbar: React.FC = () => {
       ref={menuRef}
       className="z-20 flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[#e7e5e0] bg-[#fbfaf8] px-3.5"
     >
-      {/* Left: Brand & Editable Title */}
-      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+      {/* Left: Sidebar Toggle, Brand & Editable Title */}
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <button
+          className={`icon-btn shrink-0 ${leftSidebarOpen ? '!bg-[#efede9] !text-[#1f2328]' : ''}`}
+          onClick={toggleLeftSidebar}
+          title={leftSidebarOpen ? 'Hide left sidebar (Cmd+[)' : 'Show left sidebar (Cmd+[)'}
+          aria-label="Toggle left sidebar"
+        >
+          <PanelLeft size={15} />
+        </button>
+
         <div className="flex shrink-0 items-center gap-2 pr-1">
           <svg width="20" height="20" viewBox="0 0 32 32" className="shrink-0">
             <rect x="3" y="8" width="26" height="16" rx="4.5" fill="#A6CDE0" stroke="#1F2328" strokeWidth="2.2" />
@@ -425,6 +440,15 @@ export const TopToolbar: React.FC = () => {
             </div>
           )}
         </div>
+
+        <button
+          className={`icon-btn shrink-0 ${rightSidebarOpen ? '!bg-[#efede9] !text-[#1f2328]' : ''}`}
+          onClick={toggleRightSidebar}
+          title={rightSidebarOpen ? 'Hide inspector (Cmd+])' : 'Show inspector (Cmd+])'}
+          aria-label="Toggle inspector"
+        >
+          <PanelRight size={15} />
+        </button>
       </div>
     </header>
   );
